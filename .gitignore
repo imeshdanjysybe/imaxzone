@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+
+# Environment Variables (SECRETS - never commit!)
+.env
+.env.*
+!.env.example
+
+# Database
+*.sql
+*.sql.gz
+backups/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+pm2-*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Temporary files
+/tmp/
+test-email.js
+test-*.js

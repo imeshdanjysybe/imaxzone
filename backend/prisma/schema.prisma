@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VPSProvider {
+  ORACLE
+  DIGITALOCEAN
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String?
+  avatarUrl    String?
+  passwordHash String
+  role         String   @default("user")
+  tier         String   @default("free")
+  verified     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  orders   Order[]
+  tickets  Ticket[]
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model VPSPackage {
+  id          Int         @id @default(autoincrement())
+  name        String
+  provider    VPSProvider
+  cpuCores    Int
+  ramGb       Int
+  storageGb   Int
+  priceUsd    Decimal     @db.Decimal(10, 2)
+  description String?
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([provider, isActive])
+}
+
+model Service {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  icon        String   @default("rocket")
+  status      String   @default("live")
+  tagline     String?
+  long        String?
+  features    String[]
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Order {
+  id             Int      @id @default(autoincrement())
+  orderNumber    String   @unique
+  userId         Int
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  packageId      Int?
+  packageName    String
+  provider       String
+  cpuCores       Int
+  ramGb          Int
+  storageGb      Int
+  priceUsd       Decimal  @db.Decimal(10, 2)
+  currency       String   @default("USD")
+  status         String   @default("pending")
+  serverIp       String?
+  serverUser     String?
+  serverPass     String?
+  notes          String?
+  adminNotes     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  payments       Payment[]
+
+  @@index([userId, status])
+}
+
+model Payment {
+  id              Int      @id @default(autoincrement())
+  orderId         Int
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  gateway         String   @default("payhere")
+  gatewayOrderId  String   @unique
+  amount          Decimal  @db.Decimal(10, 2)
+  currency        String
+  status          String   @default("pending")
+  payherePaymentId String?
+  md5sig          String?
+  method          String?
+  rawResponse     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([gatewayOrderId])
+}
+
+model EmailLog {
+  id        Int      @id @default(autoincrement())
+  toEmail   String
+  subject   String
+  template  String
+  status    String   @default("sent")
+  error     String?
+  createdAt DateTime @default(now())
+}
+
+model Ticket {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   String
+  message   String
+  status    String   @default("open")
+  reply     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OtpCode {
+  id        Int      @id @default(autoincrement())
+  email     String
+  code      String
+  purpose   String   @default("signup")
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email, purpose])
+}
